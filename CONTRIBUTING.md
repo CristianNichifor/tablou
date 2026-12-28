@@ -11,3 +11,25 @@ Install Node 22, Python 3.12 and the locked test dependencies with `npm ci`; ins
 - Open a PR against `dev` with the problem, resulting behavior, verification command/results and any limitations. Agents may squash-merge a PR into `dev` once verification passes and every required check is green; they never merge into `main`, promote `dev` to `main`, push directly to protected branches, bypass rules, deploy, or publish releases — promotion and public visibility stay with the owner.
 - A required check or administrator-only branch rule is not an agent permission boundary: administrator credentials can bypass rules. Keep publication credentials out of ordinary development.
 - Tasks need an observable acceptance criterion, affected area, constraints and a verification command. Use synthetic fixtures; do not include credentials or personal data in issues, logs or tests.
+
+## Validation candidates
+
+On dev pushes and manual runs on dev, `release-candidate.yml` checks the
+event commit with read-only repository permissions. After the checks,
+`scripts/package-candidate.sh` archives the tested `public/index.html` at
+the archive root. Adding assets requires reviewing the payload list.
+
+The Actions artifact `candidate-<sha>-<run_id>-<run_attempt>` contains
+`candidate.tar.gz` and a separate `candidate.json` with its SHA-256 digest.
+Verify the exact repository, dev ref, commit, run, attempt and successful
+checks independently before relying on the digest. The validation label
+records the intended gate. It grants no release or deployment authority.
+
+After running the checks above, reproduce packaging in a clean Linux checkout
+with GNU tar, gzip, jq and sha256sum. The run numbers here are synthetic.
+
+```sh
+RUNNER_TEMP="$(mktemp -d)" GITHUB_REPOSITORY=CristianNichifor/tablou \
+GITHUB_REF=refs/heads/dev GITHUB_SHA="$(git rev-parse HEAD)" \
+GITHUB_RUN_ID=1 GITHUB_RUN_ATTEMPT=1 bash scripts/package-candidate.sh
+```
